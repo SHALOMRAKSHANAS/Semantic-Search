@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaRAG Console | AI PDF Assistant & Vector DB Recommender</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="/static/styles.css">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><i data-lucide="layers"></i></div>
+                    <div class="logo-text">
+                        <h1>NovaRAG</h1>
+                        <span>INTELLIGENT KNOWLEDGE BASE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ingest & Files Section -->
+            <section class="panel document-panel">
+                <div class="panel-header">
+                    <i data-lucide="file-text"></i>
+                    <h2>Document Center</h2>
+                </div>
+                
+                <div class="upload-zone" id="upload-zone">
+                    <i data-lucide="upload-cloud" class="upload-icon"></i>
+                    <p class="upload-title">Drag & drop PDFs here</p>
+                    <p class="upload-subtitle">or click to browse</p>
+                    <input type="file" id="file-input" multiple accept=".pdf" style="display: none;">
+                </div>
+
+                <div class="upload-progress" id="upload-progress" style="display: none;">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progress-bar"></div>
+                    </div>
+                    <span class="progress-text" id="progress-text">Uploading...</span>
+                </div>
+
+                <div class="file-list-container">
+                    <h3>Uploaded Documents</h3>
+                    <ul class="file-list" id="file-list">
+                        <li class="empty-list-msg">No documents uploaded yet</li>
+                    </ul>
+                </div>
+
+                <button class="btn btn-primary btn-block" id="btn-ingest">
+                    <i data-lucide="cpu"></i>
+                    <span>Ingest Documents</span>
+                </button>
+                <div class="ingest-status-msg" id="ingest-status-msg"></div>
+            </section>
+
+            <!-- Vector Database Advisor Form -->
+            <section class="panel db-panel">
+                <div class="panel-header">
+                    <i data-lucide="database"></i>
+                    <h2>Vector DB Advisor</h2>
+                </div>
+                <p class="panel-desc">Answer questions below to find the best vector database for your application.</p>
+                
+                <form id="advisor-form" class="advisor-form">
+                    <div class="form-group">
+                        <label for="adv-scale">Document Scale (Vectors)</label>
+                        <select id="adv-scale" class="form-select">
+                            <option value="small">Small (< 10,000 docs / chunks)</option>
+                            <option value="medium">Medium (10,000 - 500,000)</option>
+                            <option value="large">Large (500,000 - 10M+)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adv-env">Hosting & Environment</label>
+                        <select id="adv-env" class="form-select">
+                            <option value="local">Local Dev & Prototypes</option>
+                            <option value="self-hosted">Self-Hosted / On-Premise</option>
+                            <option value="managed">Managed SaaS (Cloud Serverless)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adv-ops">Update Pattern</label>
+                        <select id="adv-ops" class="form-select">
+                            <option value="read-heavy">Mostly Read-Only (Batch Ingest)</option>
+                            <option value="dynamic">Frequent CRUD (Real-time updates)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="adv-features">Primary Requirement</label>
+                        <select id="adv-features" class="form-select">
+                            <option value="speed">Ultra-Low Latency Speed</option>
+                            <option value="metadata">Advanced Metadata Filtering</option>
+                            <option value="simple">Simplicity & Minimal Setup</option>
+                            <option value="postgres">Keep within Postgres Database</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-secondary btn-block">
+                        <i data-lucide="sparkles"></i>
+                        <span>Generate Recommendation</span>
+                    </button>
+                </form>
+            </section>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-area">
+            <header class="chat-header">
+                <div class="chat-title-info">
+                    <h2 id="chat-title">PDF RAG Workspace</h2>
+                    <div class="status-indicator-container">
+                        <span class="status-dot offline" id="status-dot"></span>
+                        <span id="status-text">Connecting to Vector DB...</span>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-icon" id="btn-show-db-advisor" title="Compare Vector Databases">
+                        <i data-lucide="git-compare"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="messages-container" id="messages-container">
+                <!-- System welcome message -->
+                <div class="message system-message">
+                    <div class="msg-avatar"><i data-lucide="bot"></i></div>
+                    <div class="msg-content">
+                        <h3>Welcome to NovaRAG Console!</h3>
+                        <p>To start asking questions about your custom documents, please follow these steps:</p>
+                        <ol>
+                            <li>Drag & drop your PDF documents in the <strong>Document Center</strong>.</li>
+                            <li>Click the <strong>Ingest Documents</strong> button to create embeddings.</li>
+                            <li>Ask questions in the chat box below!</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input area -->
+            <footer class="chat-footer">
+                <form id="chat-form" class="chat-form">
+                    <input type="text" id="chat-input" placeholder="Ask a question about the ingested PDFs..." autocomplete="off" disabled>
+                    <button type="submit" id="btn-send" class="btn-send" disabled>
+                        <i data-lucide="send"></i>
+                    </button>
+                </form>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Modal for Vector DB Comparison -->
+    <div class="modal" id="advisor-modal">
+        <div class="modal-backdrop" id="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i data-lucide="award" class="recommend-title-icon"></i>
+                    <h2>Vector Database Recommendation</h2>
+                </div>
+                <button class="btn-close" id="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Results will be loaded here dynamically by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
